@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GTA VI: Leonida Stories — HTML5 Edition</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Sniper Scope Overlay -->
+  <div id="sniperScope" class="hidden">
+    <div class="scope-ring"></div>
+    <div class="scope-h"></div>
+    <div class="scope-v"></div>
+  </div>
+
+  <!-- 3D Center Crosshair & Pointer Lock Hint -->
+  <div id="crosshair" class="hidden">
+    <div class="ch-dot"></div>
+    <div class="ch-line ch-top"></div>
+    <div class="ch-line ch-bottom"></div>
+    <div class="ch-line ch-left"></div>
+    <div class="ch-line ch-right"></div>
+  </div>
+  <div id="lockHint" class="lock-hint hidden">Кликни по экрану для обзора мышью (3D-камера)</div>
+
+  <!-- Start / Title Screen -->
+  <div id="startScreen" class="overlay-screen active">
+    <div class="vice-bg-glow"></div>
+    <div class="start-card">
+      <div class="logo-badge">LEONIDA • VICE CITY</div>
+      <h1 class="gta-title">GRAND THEFT AUTO <span class="vi-accent">VI</span></h1>
+      <p class="subtitle">Полноценная песочница в HTML5 Canvas: открытый мир, сюжетные миссии, угон авто и катеров, погони полиции, смена дня и ночи, радио и магазины.</p>
+
+      <div class="char-select">
+        <div class="char-card selected" data-char="lucia" onclick="GTA6.selectCharacter('lucia')">
+          <div class="char-avatar lucia-bg">L</div>
+          <div class="char-info">
+            <h3>ЛЮСИЯ (LUCIA)</h3>
+            <p>Бонус: +20% точности стрельбы, быстрая перезарядка и взлом.</p>
+          </div>
+        </div>
+        <div class="char-card" data-char="jason" onclick="GTA6.selectCharacter('jason')">
+          <div class="char-avatar jason-bg">J</div>
+          <div class="char-info">
+            <h3>ДЖЕЙСОН (JASON)</h3>
+            <p>Бонус: +25% брони, лучше управляемость и нитро в авто.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="online-join-box">
+        <input id="playerNick" type="text" maxlength="16" placeholder="Твой никнейм (для онлайна)..." />
+      </div>
+
+      <div class="start-actions">
+        <button id="btnOnlineGame" class="btn-online" onclick="GTA6.startOnlineGame()">ИГРАТЬ ОНЛАЙН (PvP)</button>
+        <button id="btnNewGame" class="btn-primary" onclick="GTA6.startNewGame()">ОДИНОЧНАЯ ИГРА</button>
+        <button id="btnContinue" class="btn-secondary hidden" onclick="GTA6.continueGame()">ПРОДОЛЖИТЬ</button>
+      </div>
+
+      <div class="controls-grid">
+        <div><span>WASD / Стрелки</span> Движение / Вождение</div>
+        <div><span>Мышь + ЛКМ</span> 3D Обзор и стрельба</div>
+        <div><span>V</span> Вид от 1-го / 3-го лица</div>
+        <div><span>F / E</span> Дверь / Авто / Вход</div>
+        <div><span>R</span> Перезарядка / Радио</div>
+        <div><span>1-9, 0 / Q</span> 10 видов оружия</div>
+        <div><span>Пробел / Shift</span> Перекат / Нитро</div>
+        <div><span>M / Tab</span> Карта / Телефон</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Right: Wanted, Cash, Time, Weapon -->
+    <div class="hud-top-right">
+      <div class="wanted-stars" id="wantedStars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <div class="hud-stats-row">
+        <div class="game-clock" id="gameClock">14:00 • ЯСНО</div>
+        <div class="cash-display" id="cashDisplay">$2,500</div>
+      </div>
+      <div class="weapon-box" id="weaponBox">
+        <div class="weapon-icon" id="weaponIcon">👊</div>
+        <div class="weapon-meta">
+          <div class="weapon-name" id="weaponName">Кулаки</div>
+          <div class="weapon-ammo" id="weaponAmmo">∞</div>
+        </div>
+      </div>
+      <div class="bars-box">
+        <div class="bar-row">
+          <span class="bar-label">HP</span>
+          <div class="bar-track"><div class="bar-fill hp-fill" id="hpBar"></div></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">AR</span>
+          <div class="bar-track"><div class="bar-fill armor-fill" id="armorBar"></div></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">ST</span>
+          <div class="bar-track"><div class="bar-fill stam-fill" id="staminaBar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Left: Compact Radar Minimap, District & Mission -->
+    <div class="hud-top-left">
+      <div class="minimap-row">
+        <div class="minimap-wrapper">
+          <canvas id="minimapCanvas" width="132" height="132"></canvas>
+          <span class="minimap-north">N</span>
+        </div>
+        <div class="hud-top-left-meta">
+          <div class="district-badge" id="districtBadge">ОУШЕН-БИЧ</div>
+          <div class="mission-panel" id="missionPanel">
+            <div class="mission-title" id="missionTitle">Свободная игра</div>
+            <div class="mission-desc" id="missionDesc">Телефон (Tab) — миссии • Карта (M)</div>
+          </div>
+          <div class="minimap-hint">V — 1-е лицо | Q — Оружие | M — Карта | F1 — Админка</div>
+          <button id="btnMobileToggle" class="touch-toggle-btn" onclick="GTA6.toggleMobileControls()">📱 Джойстики</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Center: Radio Popup -->
+    <div class="radio-toast hidden" id="radioToast">
+      <div class="radio-wave">♫</div>
+      <div>
+        <div class="radio-station" id="radioStationName">WAVE 103 SYNTH</div>
+        <div class="radio-track" id="radioTrackName">Neon Vice Nights</div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Vehicle Speedometer & Interaction Prompt -->
+    <div class="hud-bottom-right">
+      <div class="interact-prompt hidden" id="interactPrompt">Нажмите E чтобы взаимодействовать</div>
+      <div class="speedometer hidden" id="speedometer">
+        <div class="speed-val" id="speedVal">0</div>
+        <div class="speed-unit">KM/H</div>
+        <div class="car-name" id="carName">Cheetah Classic</div>
+        <div class="car-hp-track"><div class="car-hp-fill" id="carHpBar"></div></div>
+      </div>
+    </div>
+
+    <!-- Online Multiplayer HUD (Killfeed, Badge, Chat) -->
+    <div id="onlineHud" class="hidden">
+      <div id="onlineBadge" class="online-badge hidden">ОНЛАЙН: 1</div>
+      <div id="killFeed" class="kill-feed"></div>
+      <div class="chat-box">
+        <div id="chatLog" class="chat-log"></div>
+        <input id="chatInput" class="chat-input hidden" type="text" maxlength="120" placeholder="Написать в чат (Enter)..." />
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Dual Joysticks & Side Action Controls -->
+    <div id="mobileControls" class="hidden">
+      <div class="touch-top-bar">
+        <button class="touch-pill" onclick="GTA6.toggleMap()">🗺️ Карта</button>
+        <button class="touch-pill" onclick="GTA6.togglePhone()">📱 Тел</button>
+        <button class="touch-pill" onclick="GTA6.toggleWeaponWheel()">🔫 Стволы</button>
+        <button class="touch-pill" onclick="GTA6.toggleAdmin()">⚡ Админ</button>
+      </div>
+
+      <!-- LEFT SIDE: Movement / Steering Joystick + Gas & Brake Pedals -->
+      <div class="mobile-left-side">
+        <div id="joyMove" class="joystick-zone joy-left">
+          <div class="joy-base">
+            <span id="joySteerHint" class="joy-steer-hint hidden">◀ &nbsp;&nbsp;&nbsp;&nbsp; ▶</span>
+            <div id="joyMoveKnob" class="joy-knob"></div>
+          </div>
+        </div>
+
+        <div id="touchCarPedals" class="touch-left-pedals hidden">
+          <button class="t-btn t-gas" id="tBtnGas">ГАЗ</button>
+          <button class="t-btn t-brake" id="tBtnBrake">ТОРМ</button>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE: Standalone Nitro Key + Camera Joystick + Action Cluster -->
+      <button class="t-btn t-nitro-solo hidden" id="tBtnNitro">⚡ НИТРО</button>
+
+      <div id="joyCam" class="joystick-zone joy-right-cam">
+        <div class="joy-base cam-base">
+          <div id="joyCamKnob" class="joy-knob cam-knob">👁️</div>
+        </div>
+      </div>
+
+      <div id="touchRightBtns" class="touch-actions">
+        <button class="t-btn t-fire" id="tBtnFire">🔥</button>
+        <button class="t-btn t-enter" id="tBtnEnterExit">🚗 / E</button>
+        <button class="t-btn t-reload" id="tBtnReload">🔄</button>
+        <button class="t-btn t-fpv" id="tBtnFpv">1P/3P</button>
+        <button class="t-btn t-act" id="tBtnAction">💨</button>
+        <button class="t-btn t-wep" id="tBtnWeapon">🔫</button>
+      </div>
+    </div>
+
+    <!-- Center Toast Notification -->
+    <div class="big-banner hidden" id="bigBanner">
+      <h2 id="bannerTitle">МИССИЯ ВЫПОЛНЕНА</h2>
+      <p id="bannerSub">+$5,000</p>
+    </div>
+  </div>
+
+  <!-- Weapon Wheel Modal -->
+  <div id="weaponWheel" class="modal-overlay hidden">
+    <div class="wheel-container">
+      <h3>АРСЕНАЛ</h3>
+      <div class="wheel-grid" id="wheelGrid"></div>
+      <button class="btn-secondary small" onclick="GTA6.toggleWeaponWheel(false)">Закрыть (Q / Esc)</button>
+    </div>
+  </div>
+
+  <!-- Full Map Modal -->
+  <div id="fullMapModal" class="modal-overlay hidden">
+    <div class="map-modal-card">
+      <div class="modal-header">
+        <h2>КАРТА ЛЕОНИДЫ — VICE CITY</h2>
+        <div class="map-legend">
+          <span><i class="dot dot-player"></i> Вы</span>
+          <span><i class="dot dot-mission"></i> Миссия</span>
+          <span><i class="dot dot-shop"></i> Ammu-Nation</span>
+          <span><i class="dot dot-spray"></i> Pay'n'Spray</span>
+          <span><i class="dot dot-home"></i> Убежище</span>
+          <span><i class="dot dot-race"></i> Гонка</span>
+        </div>
+        <button class="btn-secondary small" onclick="GTA6.toggleMap(false)">Закрыть (M)</button>
+      </div>
+      <canvas id="fullMapCanvas" width="760" height="560"></canvas>
+      <p class="map-tip">Кликните по карте, чтобы поставить GPS-метку (клик правой кнопкой — убрать).</p>
+    </div>
+  </div>
+
+  <!-- Smartphone / Missions / Character Switch Modal -->
+  <div id="phoneModal" class="modal-overlay hidden">
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-header">
+        <span id="phoneTime">14:00</span>
+        <span>LEONIDA 5G</span>
+      </div>
+      <div class="phone-body">
+        <h3>СМАРТФОН iFRUIT</h3>
+        <div class="phone-tabs">
+          <button class="tab-btn active" onclick="GTA6.switchPhoneTab('missions')">Миссии</button>
+          <button class="tab-btn" onclick="GTA6.switchPhoneTab('gigs')">Подработки</button>
+          <button class="tab-btn" onclick="GTA6.switchPhoneTab('profile')">Персонаж</button>
+        </div>
+        <div id="phoneContent" class="phone-content"></div>
+      </div>
+      <button class="phone-home-btn" onclick="GTA6.togglePhone(false)">ЗАКРЫТЬ (TAB)</button>
+    </div>
+  </div>
+
+  <!-- Shop / Interaction Modal (Ammu-Nation, Safe House) -->
+  <div id="shopModal" class="modal-overlay hidden">
+    <div class="shop-card">
+      <div class="modal-header">
+        <h2 id="shopTitle">AMMU-NATION</h2>
+        <button class="btn-secondary small" onclick="GTA6.closeShop()">Выход (Esc)</button>
+      </div>
+      <div class="shop-balance">Ваш баланс: <span id="shopCash">$0</span></div>
+      <div id="shopItems" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Pause / Help Modal -->
+  <div id="pauseModal" class="modal-overlay hidden">
+    <div class="pause-card">
+      <h2>ПАУЗА</h2>
+      <div class="pause-actions">
+        <button class="btn-primary" onclick="GTA6.togglePause(false)">Продолжить</button>
+        <button class="btn-online" onclick="GTA6.toggleAdmin(true)">Админ-меню (F1)</button>
+        <button class="btn-secondary" onclick="GTA6.saveGame(true)">Сохранить игру</button>
+        <button class="btn-secondary" onclick="GTA6.toggleMute()">Звук и Радио: <span id="muteLabel">ВКЛ</span></button>
+        <button class="btn-danger" onclick="GTA6.returnToMenu()">Главное меню</button>
+      </div>
+      <div class="controls-compact">
+        <strong>Управление:</strong> WASD — движение/авто • Мышь — обзор и огонь • V — 1-е лицо • F/E — авто/вход в здания • R — перезарядка/радио • Q — 10 оружий • M — карта • Tab — телефон • F1 / ~ — админка
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin / Cheat Panel Modal (F1 or ~) -->
+  <div id="adminModal" class="modal-overlay hidden">
+    <div class="admin-card">
+      <div class="modal-header">
+        <h2>⚡ АДМИН-ПАНЕЛЬ LEONIDA</h2>
+        <button class="btn-secondary small" onclick="GTA6.toggleAdmin(false)">Закрыть (F1 / Esc)</button>
+      </div>
+      <div class="admin-grid">
+        <div class="admin-sec">
+          <h4>Персонаж и режим</h4>
+          <button class="admin-btn" id="admGodBtn" onclick="GTA6.adminAction('god')">🛡️ Бессмертие: ВЫКЛ</button>
+          <button class="admin-btn" id="admAmmoBtn" onclick="GTA6.adminAction('infAmmo')">♾️ Беск. патроны: ВЫКЛ</button>
+          <button class="admin-btn" id="admAllyBtn" onclick="GTA6.adminAction('ally')">🤝 Напарник-бот: ВЫКЛ</button>
+          <button class="admin-btn" id="admHealBtn" onclick="GTA6.adminAction('heal')">❤️ Полное HP + Броня</button>
+          <button class="admin-btn" onclick="GTA6.adminAction('cash')">💵 Выдать +$50,000</button>
+          <button class="admin-btn" onclick="GTA6.adminAction('clearWanted')">⭐ Сбросить розыск</button>
+          <button class="admin-btn" onclick="GTA6.adminAction('addWanted')">🚨 +1 звезда розыска</button>
+        </div>
+        <div class="admin-sec">
+          <h4>Спавн транспорта</h4>
+          <button class="admin-btn" onclick="GTA6.adminSpawnCar('cheetah')">🏎️ Cheetah Neon</button>
+          <button class="admin-btn" onclick="GTA6.adminSpawnCar('muscle')">🔥 Sabre GT</button>
+          <button class="admin-btn" onclick="GTA6.adminSpawnCar('lowrider')">💜 Voodoo Classic</button>
+          <button class="admin-btn" onclick="GTA6.adminSpawnCar('police')">🚓 VCPD Cruiser</button>
+          <button class="admin-btn" onclick="GTA6.adminSpawnCar('swat')">🛡️ SWAT Enforcer</button>
+          <button class="admin-btn" onclick="GTA6.adminSpawnCar('bike')">🏍️ PCJ-600 Sport</button>
+        </div>
+        <div class="admin-sec">
+          <h4>Телепорт и мир</h4>
+          <button class="admin-btn" onclick="GTA6.adminTeleport('safeHouse')">🏠 Убежище Ocean View</button>
+          <button class="admin-btn" onclick="GTA6.adminTeleport('stripClub')">👠 Клуб «Каблук»</button>
+          <button class="admin-btn" onclick="GTA6.adminTeleport('ammuNation')">🔫 Ammu-Nation</button>
+          <button class="admin-btn" onclick="GTA6.adminTeleport('airport')">✈️ Аэропорт</button>
+          <button class="admin-btn" onclick="GTA6.adminTeleport('starfish')">🏝️ Остров Старфиш</button>
+          <button class="admin-btn" onclick="GTA6.adminAction('timeSunset')">🌅 Время: Закат</button>
+          <button class="admin-btn" onclick="GTA6.adminAction('timeDay')">☀️ Время: День / Дождь</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (Three.js + GLTFLoader + SkeletonUtils + Modular Game Engine) -->
+  <script src="js/three.min.js"></script>
+  <script src="js/GLTFLoader.js"></script>
+  <script src="js/DRACOLoader.js"></script>
+  <script src="js/SkeletonUtils.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/missions.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
